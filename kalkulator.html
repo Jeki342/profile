@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Edan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300&family=Istok+Web:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ECEDF3;--panel:#FFFFFF;--ink:#20212C;--key:#FFFFFF;--fn:#D1D2E0;--acc:#A3A8FF;--accink:#20212C;--err:#b42318;--mute:#565A8F;--line:#D1D2E0}
+@media (prefers-color-scheme:dark){:root{--bg:#20212C;--panel:#292A38;--ink:#ECEDF3;--key:#33344A;--fn:#2C2D3E;--acc:#A3A8FF;--accink:#20212C;--err:#ff8a80;--mute:#B3B5CC;--line:#41425C}}
+::selection{background:#A3A8FF;color:#20212C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Istok Web',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{margin:0;font-size:18px;padding:14px 16px}
+.app{display:grid;grid-template-columns:170px 290px 1fr;gap:10px;padding:0 10px 10px;height:calc(100vh - 54px);min-height:480px}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;overflow:auto}
+button{font:inherit;color:var(--ink);border:0;border-radius:8px;background:var(--key);cursor:pointer;text-align:left;padding:10px 12px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+#cats,#list{display:flex;flex-direction:column;gap:6px}
+#cats button{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#cats small{color:var(--mute);font-weight:400}
+button.on{background:var(--acc);color:var(--accink)}
+#cats button.on small{color:var(--accink)}
+#q{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--ink);font:inherit;margin-bottom:8px}
+h2{margin:2px 0 4px;font-size:20px}
+.crumb{font-size:12px;color:var(--mute);margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:10px}
+label select,label input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--ink);font:16px ui-monospace,Menlo,Consolas,monospace}
+#out{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+#out.mute{color:var(--mute);font-size:14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.row b{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.row:first-child b{font-size:20px}
+.mute{color:var(--mute)}
+@media(max-width:820px){
+ .app{grid-template-columns:1fr;height:auto}
+ #cats{flex-direction:row;overflow-x:auto}
+ #cats button{flex:none;gap:8px}
+ #list{max-height:200px;overflow:auto}
+}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-right:12px;min-height:54px}
+.tabs{display:flex;gap:6px}
+.tabs button{padding:8px 14px;font-weight:600}
+.tabs button.on{background:var(--acc);color:var(--accink)}
+#std{padding:0 10px 16px}
+.calc{width:100%;max-width:400px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.meta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute);min-height:30px}
+.meta span:last-child{margin-left:auto}
+.meta .tog{height:30px;padding:0 12px;font-size:13px;background:var(--fn)}
+#sx{width:100%;border:0;background:transparent;color:var(--ink);font:500 26px/1.3 ui-monospace,Menlo,Consolas,monospace;outline:none;padding:4px 0;text-align:right}
+#sr{min-height:40px;text-align:right;font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;overflow-x:auto;white-space:nowrap;color:var(--mute)}
+#sr.final{color:var(--ink)}
+#sr.err{color:var(--err);font-size:16px;font-weight:500;padding-top:14px}
+.screen{padding:6px 6px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#keys2{display:grid;gap:8px}
+.k{height:50px;padding:0;text-align:center;font-size:17px;font-weight:500}
+.k.fn{background:var(--fn);font-size:15px}
+.k.op{background:var(--line)}
+.k.eq{background:var(--acc);color:var(--accink);font-weight:700}
+.k.wide{grid-column:span 2}
+#std details{margin-top:14px;font-size:14px}
+#std summary{cursor:pointer;color:var(--mute);padding:4px 0}
+#std summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#hclr{padding:6px 12px;font-size:13px;background:var(--fn);margin:6px 0}
+#hl{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+#hl li{display:flex;justify-content:space-between;gap:12px;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer;font-variant-numeric:tabular-nums}
+#hl li:hover{background:var(--fn)}
+#hl .e{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hl .r{font-weight:600;flex:none}
+button.swap{background:var(--fn);font-weight:600;margin:0 0 10px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kalkulator Edan</h1>
+  <div class="tabs" role="tablist">
+    <button type="button" data-v="app" class="on">Mode rumus</button>
+    <button type="button" data-v="std">Kalkulator biasa</button>
+  </div>
+</header>
+<div class="app">
+  <nav class="pane" id="cats" aria-label="Pilih kalkulator"></nav>
+  <section class="pane" aria-label="Daftar rumus">
+    <input id="q" type="search" placeholder="Cari rumus…" aria-label="Cari rumus">
+    <div id="list"></div>
+  </section>
+  <section class="pane" aria-label="Input dan hasil">
+    <div class="crumb" id="crumb"></div>
+    <h2 id="title"></h2>
+    <div id="form"></div>
+    <div id="out" aria-live="polite"></div>
+  </section>
+</div>
+<main id="std" hidden>
+  <div class="calc">
+    <div class="screen">
+      <div class="meta"><button type="button" id="sadv" class="tog" aria-pressed="false">Mode lanjutan</button><span id="smode"></span><span id="sans"></span></div>
+      <input id="sx" type="text" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Ekspresi">
+      <div id="sr" aria-live="polite"></div>
+    </div>
+    <div id="keys2"></div>
+    <details id="hist">
+      <summary>Riwayat</summary>
+      <button type="button" id="hclr">Hapus semua</button>
+      <ul id="hl"></ul>
+      <p class="mute" style="font-size:12px;margin:6px 0 0">Klik ekspresi untuk memakainya lagi, atau klik hasilnya untuk menyisipkannya.</p>
+    </details>
+  </div>
+</main>
+<script>
+let ANS=0;const PI=Math.PI,S=Math.sqrt,D=x=>x*PI/180,Dg=x=>x*180/PI;
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const fact=x=>{if(x<0||x%1)throw Error('Faktorial hanya untuk bilangan bulat ≥ 0');if(x>170)return Infinity;let r=1;for(let i=2;i<=x;i++)r*=i;return r};
+const tol=(...a)=>1e-9*(1+a.reduce((s,x)=>s+Math.abs(x),0));
+const lin=(s,v)=>{const f=x=>evaluate(s,true,{[v]:x}),a=f(0),b=f(1)-a;if(Math.abs(f(2)-a-2*b)>tol(a,b))throw Error('Fungsi harus linear terhadap '+v.toUpperCase());return[a,b]};
+const quad=(s,v)=>{const f=x=>evaluate(s,true,{[v]:x}),c=f(0),y=f(1),a=(f(2)-2*y+c)/2,b=y-c-a;if(Math.abs(f(3)-(9*a+3*b+c))>tol(a,b,c))throw Error('Fungsi harus berbentuk kuadrat terhadap '+v.toUpperCase());return[a,b,c]};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const fmt=v=>{if(typeof v=='string')return v;if(isNaN(v))return 'tidak terdefinisi';if(!isFinite(v))return v>0?'tak hingga':'-tak hingga';
+  const a=Math.abs(v);if(a&&(a>=1e15||a<1e-6))return v.toExponential(6).replace(/\.?0+e/,'e').replace('e+','e');
+  return Number.isInteger(v)?v.toLocaleString('id-ID'):v.toLocaleString('id-ID',{maximumSignificantDigits:10})};
+
+function evaluate(src,deg,vars){
+  const z=r=>Math.abs(r)<1e-15?0:r,toR=x=>deg?D(x):x,fromR=x=>deg?Dg(x):x;
+  const F={sin:x=>z(Math.sin(toR(x))),cos:x=>z(Math.cos(toR(x))),tan:x=>(deg&&Math.abs(x%180)===90)?NaN:z(Math.tan(toR(x))),
+    asin:x=>fromR(Math.asin(x)),acos:x=>fromR(Math.acos(x)),atan:x=>fromR(Math.atan(x)),sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,
+    log:Math.log10,ln:Math.log,log2:Math.log2,sqrt:S,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp,fact};
+  const F2={root:(n,x)=>(x<0&&n%2&&n%1==0)?-Math.pow(-x,1/n):Math.pow(x,1/n),logb:(b,x)=>Math.log(x)/Math.log(b)};
+  const s=src.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/√/g,'sqrt').replace(/π/g,'pi').replace(/\s+/g,'').toLowerCase();
+  const t=[];let i=0;
+  while(i<s.length){const r=s.slice(i);let m;
+    if(m=r.match(/^(\d+\.?\d*|\.\d+)/)){t.push({n:parseFloat(m[1])});i+=m[1].length}
+    else if(m=r.match(/^[a-z]+/)){t.push({id:m[0]});i+=m[0].length}
+    else if('+-*/^()!%,'.includes(s[i]))t.push({op:s[i++]});
+    else throw Error('Karakter tidak dikenal: '+s[i])}
+  if(!t.length)throw Error('');
+  let p=0;const isOp=o=>t[p]&&t[p].op===o;
+  const expr=()=>{let v=term();while(isOp('+')||isOp('-')){const o=t[p++].op,r=term();v=o==='+'?v+r:v-r}return v};
+  const term=()=>{let v=unary();for(;;){
+    if(isOp('*')||isOp('/')){const o=t[p++].op,r=unary();v=o==='*'?v*r:v/r}
+    else if(t[p]&&(t[p].n!==undefined||t[p].id||isOp('(')))v*=unary();else break}return v};
+  const unary=()=>isOp('-')?(p++,-unary()):isOp('+')?(p++,unary()):power();
+  const power=()=>{const b=postfix();if(isOp('^')){p++;return Math.pow(b,unary())}return b};
+  const postfix=()=>{let v=primary();while(isOp('!')||isOp('%'))v=t[p++].op==='!'?fact(v):v/100;return v};
+  const primary=()=>{const k=t[p++];if(!k)throw Error('Ekspresi belum lengkap');
+    if(k.n!==undefined)return k.n;
+    if(k.op==='('){const v=expr();if(!isOp(')'))throw Error('Kurung belum ditutup');p++;return v}
+    if(k.id){if(k.id==='pi')return PI;if(k.id==='e')return Math.E;if(k.id==='ans')return ANS;if(vars&&k.id in vars)return vars[k.id];
+      if(F[k.id]||F2[k.id]){
+        if(isOp('(')){p++;const a=[expr()];while(isOp(',')){p++;a.push(expr())}
+          if(!isOp(')'))throw Error('Kurung belum ditutup');p++;
+          if(F2[k.id]){if(a.length!==2)throw Error(k.id+' butuh 2 nilai');return F2[k.id](a[0],a[1])}
+          return F[k.id](a[0])}
+        if(F[k.id])return F[k.id](unary())}
+      throw Error('Tidak dikenal: '+k.id)}
+    throw Error('Tidak valid: '+k.op)};
+  const v=expr();if(p<t.length)throw Error('Ada bagian yang tidak valid');return v;
+}
+
+/* Format rumus: [nama, 'Label|Label=default', fungsi, ...]. Awalan # = daftar angka, " = teks */
+const T={
+'Panjang':{m:1,km:1e3,cm:.01,mm:.001,'µm':1e-6,nm:1e-9,inci:.0254,kaki:.3048,yard:.9144,mil:1609.344,'mil laut':1852},
+'Massa':{kg:1,g:.001,mg:1e-6,ton:1e3,kuintal:100,ons:.1,'pon (lb)':.45359237,oz:.028349523125},
+'Luas':{'m²':1,'km²':1e6,'cm²':1e-4,'mm²':1e-6,hektare:1e4,are:100,'kaki²':.09290304,'inci²':6.4516e-4,acre:4046.8564224},
+'Volume':{L:1,mL:.001,'m³':1000,'cm³':.001,'galon (US)':3.785411784,'cup (US)':.2365882365,'fl oz (US)':.0295735295625,'sendok makan':.015,'sendok teh':.005},
+'Waktu':{detik:1,ms:.001,menit:60,jam:3600,hari:86400,minggu:604800,'bulan (30 hari)':2592000,'tahun (365 hari)':31536000},
+'Kecepatan':{'m/s':1,'km/jam':1/3.6,mph:.44704,knot:1852/3600,'kaki/s':.3048,mach:340.29},
+'Tekanan':{Pa:1,kPa:1e3,bar:1e5,atm:101325,mmHg:133.322387415,psi:6894.757293168},
+'Energi':{J:1,kJ:1e3,kal:4.184,kkal:4184,Wh:3600,kWh:3.6e6,eV:1.602176634e-19,BTU:1055.05585262},
+'Daya':{W:1,kW:1e3,MW:1e6,'PK (hp)':745.69987158,'BTU/jam':.29307107},
+'Sudut':{derajat:1,radian:180/PI,gradian:.9,putaran:360,'menit busur':1/60,'detik busur':1/3600},
+'Frekuensi':{Hz:1,kHz:1e3,MHz:1e6,GHz:1e9,RPM:1/60},
+'Ukuran data (penyimpanan, RAM)':{byte:1,bit:.125,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:2**10,MiB:2**20,GiB:2**30,TiB:2**40},
+'Kecepatan data (internet)':{bps:1,kbps:1e3,Mbps:1e6,Gbps:1e9,'KB/s':8e3,'MB/s':8e6,'GB/s':8e9,'MiB/s':8*2**20}
+};
+const cv=(v,u,w,t)=>[['Hasil',v*t[u]/t[w],w],['Faktor','1 '+u+' = '+fmt(t[u]/t[w])+' '+w]];
+const mk=(n,t,a,b)=>{const k=Object.keys(t),o=x=>k.map(y=>y==x?y+'*':y).join(';');return[n,'Nilai=1|@Dari satuan='+o(a||k[0])+'|@Ke satuan='+o(b||k[1]),(v,u,w)=>cv(v,u,w,t),'swap']};
+const PAPER={A0:[841,1189],A1:[594,841],A2:[420,594],A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],B4:[250,353],B5:[176,250],F4:[215,330],Letter:[215.9,279.4],Legal:[215.9,355.6],'Foto 3R':[89,127],'Foto 4R':[102,152],'Foto 5R':[127,178],'Foto 6R':[152,203],'Foto 8R':[203,254],'Kartu nama (90 × 55 mm)':[90,55]};
+const dur=s=>{s=Math.round(s);const j=Math.floor(s/3600),m=Math.floor(s%3600/60),d=s%60;return[j&&j+' jam',m&&m+' menit',(d||!(j||m))&&d+' detik'].filter(Boolean).join(' ')};
+const CATS=[
+['Normal',[
+['Kalkulator ilmiah','"Ekspresi (sin, cos, log, sqrt, ^, !, π, …)=2^10/4+sin(30)|Sudut (1 derajat, 0 radian)=1',(e,d)=>[['Hasil',evaluate(e,d==1)]]],
+['Persamaan linear satu variabel','"Ruas kiri (tulis dengan x)=3x+5|"Ruas kanan=2x+11',(l,r)=>{const[a,b]=lin(l,'x'),[c,d]=lin(r,'x');if(b==d)throw Error('Tidak ada solusi tunggal (koefisien x sama)');return[['x',(c-a)/(b-d)]]}],
+['Akar fungsi kuadrat f(x) = 0','"Fungsi f(x) (tulis dengan x)=x^2-5x+6',s=>{const[a,b,c]=quad(s,'x');return CATS[0][1].find(f=>f[0].startsWith('Persamaan kuadrat'))[2](a,b,c)}],
+['Nilai fungsi f(x)','"Fungsi f(x) (tulis dengan x)=x^2-3x+2|Nilai x=4',(s,x)=>[['f(x)',evaluate(s,true,{x})]]],
+['Persen dari suatu nilai','Nilai|Persen (%)',(x,p)=>[['Hasil',x*p/100]]],
+['Persentase perubahan','Nilai awal|Nilai akhir',(a,b)=>[['Perubahan',(b-a)/a*100,'%']]],
+['A adalah berapa persen dari B','A|B',(a,b)=>[['Persentase',a/b*100,'%']]],
+['Statistik data','#Data (pisah dengan koma)=4, 8, 15, 16, 23, 42',l=>{const s=[...l].sort((a,b)=>a-b),n=s.length,m=mean(l);return[['Rata-rata',m],['Median',n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2],['Banyak data',n],['Jumlah',m*n],['Minimum',s[0]],['Maksimum',s[n-1]],['Simpangan baku',S(mean(l.map(x=>(x-m)**2)))]]}],
+['FPB dan KPK','Bilangan a|Bilangan b',(a,b)=>{const g=gcd(a,b);return[['FPB',g],['KPK',Math.abs(a*b)/g]]}],
+['Faktor prima','Bilangan bulat ≥ 2',n=>{if(n<2||n%1)throw Error('Masukkan bilangan bulat ≥ 2');const f=[];let m=n;for(let p=2;p*p<=m;p++)while(m%p==0){f.push(p);m/=p}if(m>1)f.push(m);return[['Faktorisasi',f.join(' × ')],['Bilangan prima?',f.length==1?'Ya':'Bukan']]}],
+['Permutasi dan kombinasi','n|r',(n,r)=>{if(r>n)throw Error('r tidak boleh melebihi n');return[['Permutasi P(n,r)',fact(n)/fact(n-r)],['Kombinasi C(n,r)',fact(n)/fact(r)/fact(n-r)],['n!',fact(n)]]}],
+['Barisan aritmetika','Suku pertama (a)|Beda (b)|Suku ke-n (n)',(a,b,n)=>[['Un',a+(n-1)*b],['Sn',n/2*(2*a+(n-1)*b)]]],
+['Barisan geometri','Suku pertama (a)|Rasio (r)|Suku ke-n (n)',(a,r,n)=>[['Un',a*r**(n-1)],['Sn',r==1?a*n:a*(r**n-1)/(r-1)]]],
+['Persamaan kuadrat (ax²+bx+c=0)','a|b|c',(a,b,c)=>{if(!a)throw Error('a tidak boleh 0');const d=b*b-4*a*c,r=[['Diskriminan',d]];
+  if(d>=0)r.push(['x₁',(-b+S(d))/2/a],['x₂',(-b-S(d))/2/a]);else{const re=fmt(-b/2/a),im=fmt(S(-d)/2/Math.abs(a));r.push(['x₁',re+' + '+im+'i'],['x₂',re+' − '+im+'i'])}
+  r.push(['Titik puncak','('+fmt(-b/2/a)+', '+fmt(c-b*b/4/a)+')']);return r}],
+['Sistem persamaan 2 variabel','a₁ (koefisien x, persamaan 1)|b₁ (koefisien y)|c₁ (konstanta)|a₂ (koefisien x, persamaan 2)|b₂ (koefisien y)|c₂ (konstanta)',(a,b,c,d,e,f)=>{const q=a*e-b*d;if(!q)throw Error('Tidak ada solusi tunggal');return[['x',(c*e-b*f)/q],['y',(a*f-c*d)/q]]}],
+['Logaritma','Basis|Bilangan',(b,x)=>[['log',Math.log(x)/Math.log(b)]]],
+['Basis bilangan','Bilangan desimal bulat',n=>{n=Math.trunc(n);return[['Biner',n.toString(2)],['Oktal',n.toString(8)],['Heksadesimal',n.toString(16).toUpperCase()]]}],
+['Konversi suhu','Celsius (°C)',c=>[['Fahrenheit',c*9/5+32,'°F'],['Kelvin',c+273.15,'K'],['Reamur',c*4/5,'°R']]]
+]],
+['Ekonomi',[
+['Keseimbangan pasar (harga dan kuantitas)','"Fungsi permintaan Qd (tulis dengan P)=100-2P|"Fungsi penawaran Qs (tulis dengan P)=-20+4P',(d,s)=>{
+  const[a,b]=lin(d,'p'),[c,e]=lin(s,'p');if(b==e)throw Error('Kurva sejajar, tidak ada keseimbangan');
+  const P=(c-a)/(b-e),Q=a+b*P,r=[['Harga keseimbangan (P)',P,'Rp'],['Kuantitas keseimbangan (Q)',Q]];
+  if(P<=0||Q<=0)r.push(['Catatan','Hasil tidak positif, keseimbangan tidak realistis']);
+  else if(b<0&&e>0){const pm=-a/b,pn=-c/e;r.push(['Harga tertinggi (Qd = 0)',pm,'Rp'],['Surplus konsumen',(pm-P)*Q/2,'Rp'],['Surplus produsen',pn>=0?(P-pn)*Q/2:P*(Q+c)/2,'Rp'])}
+  return r}],
+['Pajak atau subsidi per unit','"Fungsi permintaan Qd (tulis dengan P)=100-2P|"Fungsi penawaran Qs (tulis dengan P)=-20+4P|Pajak per unit (isi negatif untuk subsidi)=3',(d,s,t)=>{
+  const[a,b]=lin(d,'p'),[c,e]=lin(s,'p');if(b==e)throw Error('Kurva sejajar, tidak ada keseimbangan');
+  const P0=(c-a)/(b-e),P1=(c-e*t-a)/(b-e),Q1=a+b*P1;
+  return[['Harga sebelum',P0,'Rp'],['Harga sesudah',P1,'Rp'],['Kuantitas sesudah',Q1],['Ditanggung konsumen per unit',P1-P0,'Rp'],['Ditanggung produsen per unit',t-(P1-P0),'Rp'],['Penerimaan pemerintah',t*Q1,'Rp']]}],
+['Keuntungan maksimum','"Fungsi harga P (tulis dengan Q)=100-2Q|"Fungsi biaya total C (tulis dengan Q)=50+10Q',(p,c)=>{
+  const[a,b,k]=quad('('+p+')*q-('+c+')','q');if(a>=0)throw Error('Keuntungan tidak punya titik maksimum');
+  const Q=-b/2/a,P=evaluate(p,true,{q:Q});
+  return[['Keuntungan maksimum',a*Q*Q+b*Q+k,'Rp'],['Kuantitas optimal (Q)',Q],['Harga jual (P)',P,'Rp'],['Pendapatan total',P*Q,'Rp'],['Biaya total',evaluate(c,true,{q:Q}),'Rp']]}],
+['Pendapatan nasional keseimbangan','Konsumsi otonom (a)|MPC (b), antara 0 dan 1|Investasi (I)|Belanja pemerintah (G)|Pajak tetap (T)=0',(a,b,i,g,t)=>{if(b>=1||b<0)throw Error('MPC harus antara 0 dan 1');const y=(a+i+g-b*t)/(1-b);return[['Pendapatan keseimbangan (Y)',y,'Rp'],['Pengganda (1 / (1 − b))',1/(1-b),'×'],['Konsumsi',a+b*(y-t),'Rp'],['Tabungan',y-t-a-b*(y-t),'Rp']]}],
+['Bunga tunggal','Modal (Rp)|Bunga (% per tahun)|Lama (tahun)',(m,r,t)=>{const i=m*r/100*t;return[['Total akhir',m+i,'Rp'],['Bunga',i,'Rp']]}],
+['Bunga majemuk','Modal (Rp)|Bunga (% per tahun)|Lama (tahun)|Kali majemuk per tahun=1',(m,r,t,n)=>{const a=m*(1+r/100/n)**(n*t);return[['Nilai akhir',a,'Rp'],['Total bunga',a-m,'Rp']]}],
+['Nilai sekarang (PV)','Nilai masa depan (Rp)|Diskonto (% per tahun)|Lama (tahun)',(f,r,t)=>[['PV',f/(1+r/100)**t,'Rp']]],
+['Cicilan (anuitas)','Pinjaman (Rp)|Bunga (% per tahun)|Tenor (bulan)',(p,r,n)=>{const i=r/1200,c=i?p*i/(1-(1+i)**-n):p/n;return[['Cicilan per bulan',c,'Rp'],['Total bayar',c*n,'Rp'],['Total bunga',c*n-p,'Rp']]}],
+['Laba dan rugi','Harga beli (Rp)|Harga jual (Rp)',(b,j)=>[[j>=b?'Laba':'Rugi',Math.abs(j-b),'Rp'],['Persentase',Math.abs(j-b)/b*100,'%']]],
+['Diskon dan pajak','Harga awal (Rp)|Diskon (%)|Pajak (%)=0',(h,d,p)=>{const a=h*(1-d/100);return[['Harga akhir',a*(1+p/100),'Rp'],['Potongan',h-a,'Rp'],['Setelah diskon',a,'Rp']]}],
+['Titik impas (BEP)','Biaya tetap (Rp)|Harga jual per unit (Rp)|Biaya variabel per unit (Rp)',(fc,p,v)=>{if(p<=v)throw Error('Harga jual harus lebih besar dari biaya variabel');const q=fc/(p-v);return[['BEP (unit)',q,'unit'],['BEP (rupiah)',q*p,'Rp']]}],
+['Margin dan markup','Biaya (Rp)|Harga jual (Rp)',(c,p)=>[['Laba kotor',p-c,'Rp'],['Margin',(p-c)/p*100,'%'],['Markup',(p-c)/c*100,'%']]],
+['Elastisitas harga permintaan','Harga awal|Harga baru|Jumlah awal|Jumlah baru',(p1,p2,q1,q2)=>{const e=(q2-q1)/q1/((p2-p1)/p1),a=Math.abs(e);return[['Elastisitas',e],['Sifat',a>1?'Elastis':a<1?'Inelastis':'Elastis uniter']]}],
+['Inflasi','IHK awal|IHK akhir',(a,b)=>[['Inflasi',(b-a)/a*100,'%']]],
+['ROI','Keuntungan bersih (Rp)|Investasi (Rp)',(g,c)=>[['ROI',g/c*100,'%']]],
+['NPV','Investasi awal (Rp)|Diskonto (%)|#Arus kas per periode (Rp)=3000000, 4000000, 5000000',(i,r,l)=>{const v=l.reduce((s,c,k)=>s+c/(1+r/100)**(k+1),0)-i;return[['NPV',v,'Rp'],['Layak?',v>0?'Ya (NPV > 0)':'Tidak']]}],
+['Aturan 72','Bunga (% per tahun)',r=>[['Waktu menjadi 2×',72/r,'tahun']]]
+]],
+['Fisika',[
+['GLB','Jarak (m)|Waktu (s)',(s,t)=>[['Kecepatan',s/t,'m/s'],['Dalam km/jam',s/t*3.6,'km/jam']]],
+['GLBB','Kecepatan awal (m/s)|Percepatan (m/s²)|Waktu (s)',(v,a,t)=>[['Kecepatan akhir',v+a*t,'m/s'],['Jarak',v*t+a*t*t/2,'m']]],
+['Jatuh bebas','Ketinggian (m)|g (m/s²)=9.8',(h,g)=>{const t=S(2*h/g);return[['Waktu jatuh',t,'s'],['Kecepatan tiba',g*t,'m/s']]}],
+['Gerak parabola','Kecepatan awal (m/s)|Sudut (°)|g (m/s²)=9.8',(v,a,g)=>[['Jangkauan maks',v*v*Math.sin(D(2*a))/g,'m'],['Tinggi maks',(v*Math.sin(D(a)))**2/2/g,'m'],['Waktu di udara',2*v*Math.sin(D(a))/g,'s']]],
+['Hukum Newton II','Massa (kg)|Percepatan (m/s²)',(m,a)=>[['Gaya',m*a,'N']]],
+['Gaya gravitasi Newton','Massa 1 (kg)|Massa 2 (kg)|Jarak (m)',(a,b,r)=>[['Gaya',6.674e-11*a*b/r/r,'N']]],
+['Gaya gesek','Koefisien gesek (μ)|Massa (kg)|g (m/s²)=9.8',(u,m,g)=>[['Gaya gesek',u*m*g,'N'],['Gaya normal',m*g,'N']]],
+['Usaha','Gaya (N)|Perpindahan (m)|Sudut gaya (°)=0',(f,s,a)=>[['Usaha',f*s*Math.cos(D(a)),'J']]],
+['Daya','Usaha (J)|Waktu (s)',(w,t)=>[['Daya',w/t,'W']]],
+['Energi mekanik','Massa (kg)|Kecepatan (m/s)|Ketinggian (m)|g (m/s²)=9.8',(m,v,h,g)=>[['Energi mekanik',m*v*v/2+m*g*h,'J'],['Energi kinetik',m*v*v/2,'J'],['Energi potensial',m*g*h,'J']]],
+['Momentum','Massa (kg)|Kecepatan (m/s)',(m,v)=>[['Momentum',m*v,'kg·m/s']]],
+['Tumbukan lenting sempurna','m₁ (kg)|v₁ (m/s)|m₂ (kg)|v₂ (m/s)',(a,u,b,w)=>[['v₁ sesudah',((a-b)*u+2*b*w)/(a+b),'m/s'],['v₂ sesudah',((b-a)*w+2*a*u)/(a+b),'m/s']]],
+['Tekanan hidrostatis','Massa jenis (kg/m³)=1000|Kedalaman (m)|g (m/s²)=9.8',(r,h,g)=>[['Tekanan',r*g*h,'Pa']]],
+['Gaya Archimedes','Massa jenis fluida (kg/m³)=1000|Volume tercelup (m³)|g (m/s²)=9.8',(r,v,g)=>[['Gaya apung',r*v*g,'N']]],
+['Hukum Ohm','Tegangan (V)|Hambatan (Ω)',(v,r)=>[['Arus',v/r,'A'],['Daya',v*v/r,'W']]],
+['Rangkaian hambatan','#Nilai hambatan (Ω)=10, 20, 30',l=>[['Seri',l.reduce((a,b)=>a+b),'Ω'],['Paralel',1/l.reduce((a,b)=>a+1/b,0),'Ω']]],
+['Hukum Coulomb','q₁ (C)|q₂ (C)|Jarak (m)',(a,b,r)=>[['Gaya',8.99e9*a*b/r/r,'N']]],
+['Gelombang','Frekuensi (Hz)|Panjang gelombang (m)',(f,l)=>[['Cepat rambat',f*l,'m/s'],['Periode',1/f,'s']]],
+['Kalor','Massa (kg)|Kalor jenis (J/kg·K)=4200|Perubahan suhu (K)',(m,c,t)=>[['Kalor',m*c*t,'J']]],
+['Lensa dan cermin','Jarak benda (cm)|Jarak fokus (cm)',(s,f)=>{const i=1/(1/f-1/s);return[['Jarak bayangan',i,'cm'],['Perbesaran',-i/s,'×']]}],
+['Bandul sederhana','Panjang tali (m)|g (m/s²)=9.8',(l,g)=>[['Periode',2*PI*S(l/g),'s'],['Frekuensi',1/(2*PI*S(l/g)),'Hz']]],
+['Pegas','Konstanta pegas (N/m)|Simpangan (m)',(k,x)=>[['Gaya pegas',k*x,'N'],['Energi pegas',k*x*x/2,'J']]],
+['Gerak melingkar','Jari-jari (m)|Periode (s)',(r,t)=>[['Kecepatan linear',2*PI*r/t,'m/s'],['Kecepatan sudut',2*PI/t,'rad/s'],['Percepatan sentripetal',4*PI*PI*r/t/t,'m/s²']]]
+]],
+['Kimia',[
+['Mol dan jumlah partikel','Massa (g)|Mr (g/mol)',(m,mr)=>[['Mol',m/mr,'mol'],['Jumlah partikel',m/mr*6.022e23]]],
+['Molaritas','Mol zat terlarut|Volume larutan (L)',(n,v)=>[['Molaritas',n/v,'M']]],
+['Pengenceran (M₁V₁ = M₂V₂)','M₁|V₁ (mL)|M₂',(a,v,b)=>[['V₂',a*v/b,'mL'],['Air yang ditambah',a*v/b-v,'mL']]],
+['pH asam kuat','Konsentrasi (M)|Valensi asam=1',(m,v)=>{const h=-Math.log10(m*v);return[['pH',h],['pOH',14-h]]}],
+['pH basa kuat','Konsentrasi (M)|Valensi basa=1',(m,v)=>{const o=-Math.log10(m*v);return[['pH',14-o],['pOH',o]]}],
+['pH asam lemah','Konsentrasi (M)|Ka',(m,k)=>[['pH',-Math.log10(S(k*m))],['Derajat ionisasi',S(k/m)]]],
+['Gas ideal (PV = nRT)','Tekanan (atm)|Volume (L)|Mol',(p,v,n)=>[['Suhu',p*v/n/0.082,'K'],['Suhu dalam °C',p*v/n/0.082-273.15,'°C']]],
+['Hukum Boyle (P₁V₁ = P₂V₂)','P₁|V₁|V₂',(p,v,w)=>[['P₂',p*v/w]]],
+['Kadar larutan','Massa zat terlarut (g)|Massa larutan (g)',(a,b)=>[['Persen massa',a/b*100,'%'],['ppm',a/b*1e6,'ppm']]],
+['Titrasi','Molaritas asam|Volume asam (mL)|Valensi asam=1|Volume basa (mL)|Valensi basa=1',(m,v,a,w,b)=>[['Molaritas basa',m*v*a/(w*b),'M']]],
+['Waktu paruh','Jumlah awal|Waktu berlalu|Waktu paruh',(n,t,h)=>[['Sisa',n*.5**(t/h)],['Terurai',n-n*.5**(t/h)]]]
+]],
+['2 Dimensi',[
+['Persegi','Sisi',s=>[['Luas',s*s],['Keliling',4*s],['Diagonal',s*S(2)]]],
+['Persegi panjang','Panjang|Lebar',(p,l)=>[['Luas',p*l],['Keliling',2*(p+l)],['Diagonal',S(p*p+l*l)]]],
+['Segitiga (alas dan tinggi)','Alas|Tinggi',(a,t)=>[['Luas',a*t/2]]],
+['Segitiga (rumus Heron)','Sisi a|Sisi b|Sisi c',(a,b,c)=>{const s=(a+b+c)/2,l=s*(s-a)*(s-b)*(s-c);if(!(l>0))throw Error('Sisi-sisi tidak membentuk segitiga');return[['Luas',S(l)],['Keliling',2*s]]}],
+['Lingkaran','Jari-jari',r=>[['Luas',PI*r*r],['Keliling',2*PI*r],['Diameter',2*r]]],
+['Juring lingkaran','Jari-jari|Sudut (°)',(r,a)=>[['Luas juring',a/360*PI*r*r],['Panjang busur',a/360*2*PI*r]]],
+['Trapesium','Sisi sejajar a|Sisi sejajar b|Tinggi',(a,b,t)=>[['Luas',(a+b)*t/2]]],
+['Jajar genjang','Alas|Tinggi',(a,t)=>[['Luas',a*t]]],
+['Belah ketupat','Diagonal 1|Diagonal 2',(a,b)=>{const s=S(a*a+b*b)/2;return[['Luas',a*b/2],['Sisi',s],['Keliling',4*s]]}],
+['Layang-layang','Diagonal 1|Diagonal 2',(a,b)=>[['Luas',a*b/2]]],
+['Poligon beraturan','Banyak sisi (n)|Panjang sisi',(n,s)=>[['Luas',n*s*s/4/Math.tan(PI/n)],['Keliling',n*s],['Jumlah sudut dalam',(n-2)*180,'°']]],
+['Teorema Pythagoras','Sisi tegak a|Sisi tegak b',(a,b)=>[['Sisi miring',S(a*a+b*b)]]],
+['Aturan kosinus','Sisi a|Sisi b|Sudut C (°)',(a,b,c)=>[['Sisi c',S(a*a+b*b-2*a*b*Math.cos(D(c)))]]],
+['Aturan sinus','Sisi a|Sudut A (°)|Sudut B (°)',(a,A,B)=>[['Sisi b',a*Math.sin(D(B))/Math.sin(D(A))]]],
+['Garis dari dua titik','x₁|y₁|x₂|y₂',(a,b,c,d)=>{const m=(d-b)/(c-a);return[['Jarak',S((c-a)**2+(d-b)**2)],['Titik tengah','('+fmt((a+c)/2)+', '+fmt((b+d)/2)+')'],['Gradien',m],['Persamaan garis',isFinite(m)?'y = '+fmt(m)+'x + '+fmt(b-m*a):'x = '+fmt(a)]]}],
+['Luas segitiga dari 3 titik','x₁|y₁|x₂|y₂|x₃|y₃',(a,b,c,d,e,f)=>[['Luas',Math.abs(a*(d-f)+c*(f-b)+e*(b-d))/2]]]
+]],
+['3 Dimensi',[
+['Kubus','Rusuk',s=>[['Volume',s**3],['Luas permukaan',6*s*s],['Diagonal ruang',s*S(3)]]],
+['Balok','Panjang|Lebar|Tinggi',(p,l,t)=>[['Volume',p*l*t],['Luas permukaan',2*(p*l+p*t+l*t)],['Diagonal ruang',S(p*p+l*l+t*t)]]],
+['Prisma','Luas alas|Keliling alas|Tinggi prisma',(a,k,t)=>[['Volume',a*t],['Luas permukaan',2*a+k*t]]],
+['Tabung','Jari-jari|Tinggi',(r,t)=>[['Volume',PI*r*r*t],['Luas selimut',2*PI*r*t],['Luas permukaan',2*PI*r*(r+t)]]],
+['Kerucut','Jari-jari|Tinggi',(r,t)=>{const s=S(r*r+t*t);return[['Volume',PI*r*r*t/3],['Garis pelukis',s],['Luas selimut',PI*r*s],['Luas permukaan',PI*r*(r+s)]]}],
+['Kerucut terpancung','Jari-jari atas|Jari-jari bawah|Tinggi',(a,b,t)=>{const s=S((b-a)**2+t*t);return[['Volume',PI*t*(a*a+a*b+b*b)/3],['Luas permukaan',PI*(a*a+b*b+(a+b)*s)]]}],
+['Bola','Jari-jari',r=>[['Volume',4/3*PI*r**3],['Luas permukaan',4*PI*r*r]]],
+['Limas persegi','Sisi alas|Tinggi limas',(s,t)=>{const h=S(t*t+s*s/4);return[['Volume',s*s*t/3],['Tinggi sisi tegak',h],['Luas permukaan',s*s+2*s*h]]}],
+['Jarak dua titik (3D)','x₁|y₁|z₁|x₂|y₂|z₂',(a,b,c,d,e,f)=>[['Jarak',S((d-a)**2+(e-b)**2+(f-c)**2)]]],
+['Vektor 3D','u₁|u₂|u₃|v₁|v₂|v₃',(a,b,c,d,e,f)=>{const dt=a*d+b*e+c*f,m=S(a*a+b*b+c*c),n=S(d*d+e*e+f*f);return[['u · v',dt],['u × v','('+[b*f-c*e,c*d-a*f,a*e-b*d].map(fmt).join(', ')+')'],['|u|',m],['|v|',n],['Sudut antar vektor',Dg(Math.acos(dt/m/n)),'°']]}]
+]],
+['Konversi',[
+['Layar: px, cm, mm, inci, pt, rem','Nilai=1920|@Dari satuan=px*;cm;mm;inci;pt;pc;rem;em|@Ke satuan=px;cm*;mm;inci;pt;pc;rem;em|Ukuran font dasar (px) untuk rem dan em=16|PPI layar (96 adalah standar CSS)=96',(v,u,w,fs,ppi)=>cv(v,u,w,{px:1,cm:ppi/2.54,mm:ppi/25.4,inci:ppi,pt:ppi/72,pc:ppi/6,rem:fs,em:fs}),'swap'],
+['Cetak: px, cm, mm, inci (DPI)','Nilai=2480|@Dari satuan=px*;cm;mm;inci;pt;pc|@Ke satuan=px;cm*;mm;inci;pt;pc|Resolusi cetak (DPI)=300',(v,u,w,d)=>cv(v,u,w,{px:1,cm:d/2.54,mm:d/25.4,inci:d,pt:d/72,pc:d/6}),'swap'],
+['Ukuran kertas ke piksel','@Ukuran kertas='+Object.keys(PAPER).map(k=>k=='A4'?k+'*':k).join(';')+'|Resolusi cetak (DPI)=300|@Orientasi=Tegak*;Mendatar',(n,d,o)=>{let[w,h]=PAPER[n];if(o=='Mendatar')[w,h]=[h,w];const a=Math.round(w/25.4*d),b=Math.round(h/25.4*d);return[['Ukuran',fmt(w)+' × '+fmt(h)+' mm'],['Dalam inci',fmt(w/25.4)+' × '+fmt(h/25.4)+' inci'],['Ukuran piksel',fmt(a)+' × '+fmt(b)+' px'],['Total',a*b/1e6,'megapiksel']]}],
+['DPI efektif gambar','Lebar gambar (px)=3000|Lebar cetak (cm)=21',(px,cm)=>{const d=px/(cm/2.54);return[['DPI efektif',d,'DPI'],['Kualitas',d>=300?'Sangat baik, tajam':d>=200?'Baik':d>=150?'Cukup, untuk dilihat dari jauh':'Kurang, cenderung pecah'],['Lebar maks. pada 300 DPI',px/300*2.54,'cm'],['Lebar maks. pada 150 DPI',px/150*2.54,'cm']]}],
+mk('Ukuran data (penyimpanan, RAM)',T['Ukuran data (penyimpanan, RAM)'],'GB','GiB'),
+mk('Kecepatan data (internet)',T['Kecepatan data (internet)'],'Mbps','MB/s'),
+mk('Panjang',T.Panjang,'inci','cm'),
+mk('Massa',T.Massa,'kg','pon (lb)'),
+mk('Luas',T.Luas,'m²','kaki²'),
+mk('Volume',T.Volume,'L','mL'),
+mk('Waktu',T.Waktu,'jam','menit'),
+mk('Kecepatan',T.Kecepatan,'km/jam','mph'),
+['Suhu','Nilai=25|@Dari satuan=°C*;°F;K;°R|@Ke satuan=°C;°F*;K;°R',(v,u,w)=>{const c=u=='°C'?v:u=='°F'?(v-32)*5/9:u=='K'?v-273.15:v*5/4;return[['Hasil',{'°C':c,'°F':c*9/5+32,K:c+273.15,'°R':c*4/5}[w],w]]},'swap'],
+mk('Tekanan',T.Tekanan,'bar','psi'),
+mk('Energi',T.Energi,'kkal','kJ'),
+mk('Daya',T.Daya,'kW','PK (hp)'),
+mk('Sudut',T.Sudut,'derajat','radian'),
+mk('Frekuensi',T.Frekuensi,'GHz','MHz'),
+['Baterai (mAh dan Wh)','Nilai=5000|@Dari satuan=mAh*;Wh|@Ke satuan=mAh;Wh*|Tegangan baterai (V)=3.7',(v,u,w,V)=>{const wh=u=='mAh'?v*V/1000:v;return[['Hasil',w=='mAh'?wh/V*1000:wh,w]]},'swap'],
+['Ukuran layar laptop','Diagonal layar (inci)=15.6|Resolusi lebar (px)=1920|Resolusi tinggi (px)=1080',(d,w,h)=>{const g=S(w*w+h*h),wi=d*w/g,hi=d*h/g,c=gcd(Math.round(w),Math.round(h));return[['Kerapatan piksel',g/d,'PPI'],['Lebar layar',wi*2.54,'cm'],['Tinggi layar',hi*2.54,'cm'],['Luas layar',wi*hi*6.4516,'cm²'],['Rasio aspek',Math.round(w)/c+' : '+Math.round(h)/c],['Jumlah piksel',w*h/1e6,'megapiksel']]}],
+['Waktu unduh file','Ukuran file (MB)=500|Kecepatan internet (Mbps)=50',(mb,mbps)=>[['Perkiraan waktu',dur(mb*8/mbps)],['Dalam detik',mb*8/mbps,'detik'],['Kecepatan unduh',mbps/8,'MB/s']]]
+]]
+];
+/*UI*/
+const $=id=>document.getElementById(id);
+const parse=s=>s.split('|').map(e=>{let[l,d]=e.split('=');const t=l[0]=='#'?'l':l[0]=='"'?'t':l[0]=='@'?'s':'n';if(t!='n')l=l.slice(1);d=d||'';let o=0;if(t=='s'){o=d.split(';');const st=o.find(x=>x.endsWith('*'));o=o.map(x=>x.replace(/\*$/,''));d=st?st.slice(0,-1):o[0]}return{l,d,t,o}});
+const num=s=>evaluate(s.includes('(')?s:s.replace(',','.'),true);
+const show=(v,u)=>(u=='Rp'?'Rp ':'')+fmt(v)+(u&&u!='Rp'?' '+u:'');
+let ci=0,fi=0,fields=[];
+
+$('cats').innerHTML=CATS.map((c,i)=>`<button data-c="${i}">${c[0]}<small>${c[1].length}</small></button>`).join('');
+function renderCats(){[...$('cats').children].forEach((b,i)=>b.classList.toggle('on',i==ci))}
+function renderList(){
+  const q=$('q').value.toLowerCase();
+  $('list').innerHTML=CATS[ci][1].map((f,i)=>f[0].toLowerCase().includes(q)?`<button data-f="${i}" class="${i==fi?'on':''}">${f[0]}</button>`:'').join('')||'<p class="mute">Rumus tidak ditemukan.</p>';
+}
+function renderForm(){
+  const f=CATS[ci][1][fi];fields=parse(f[1]);
+  $('crumb').textContent=CATS[ci][0];$('title').textContent=f[0];
+  $('form').innerHTML=fields.map(x=>`<label>${x.l}${x.t=='s'?'<select>'+x.o.map(o=>`<option${o==x.d?' selected':''}>${o}</option>`).join('')+'</select>':`<input value="${x.d}" autocomplete="off" spellcheck="false" ${x.t=='n'?'inputmode="decimal"':''}>`}</label>`).join('');
+  if(f[3]){const b=document.createElement('button');b.type='button';b.className='swap';b.textContent='⇄ Tukar satuan';
+    b.onclick=()=>{const s=$('form').querySelectorAll('select');if(s.length>1){const t=s[0].value;s[0].value=s[1].value;s[1].value=t;calc()}};
+    $('form').querySelectorAll('select')[1].closest('label').before(b)}
+  calc();
+}
+function calc(){
+  const f=CATS[ci][1][fi],out=$('out');
+  try{
+    const a=[...$('form').querySelectorAll('input,select')].map((e,i)=>{const v=e.value.trim(),t=fields[i].t;if(!v)throw Error('');
+      return t=='t'||t=='s'?v:t=='l'?v.split(/[,;\s]+/).filter(Boolean).map(num):num(v)});
+    out.className='';
+    out.innerHTML=f[2](...a).map(([l,v,u])=>`<div class="row"><span>${l}</span><b>${show(v,u)}</b></div>`).join('');
+  }catch(e){out.className='mute';out.textContent=e.message||'Isi semua kolom untuk melihat hasil.'}
+}
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;ci=+b.dataset.c;fi=0;$('q').value='';renderCats();renderList();renderForm()};
+function pick(i){
+  fi=i;renderList();renderForm();
+  const on=$('list').querySelector('button.on');if(on){on.focus();on.scrollIntoView({block:'nearest'})}
+}
+$('list').onclick=e=>{const b=e.target.closest('button[data-f]');if(b)pick(+b.dataset.f)};
+$('list').onkeydown=e=>{
+  if(e.key!='ArrowDown'&&e.key!='ArrowUp')return;
+  e.preventDefault();
+  const ids=[...$('list').querySelectorAll('button[data-f]')].map(b=>+b.dataset.f),k=ids.indexOf(fi);
+  const n=e.key=='ArrowDown'?Math.min(k+1,ids.length-1):Math.max(k-1,0);
+  if(ids.length&&ids[n]!==fi)pick(ids[n]);
+};
+$('form').oninput=calc;
+$('q').oninput=renderList;
+renderCats();renderList();renderForm();
+
+/* ===== Kalkulator biasa ===== */
+const sx=$('sx'),sr=$('sr'),kb=$('keys2'),sadv=$('sadv');
+let sdeg=true,adv=false;
+const KADV=[
+['DEG','mode','fn'],['(','(','fn'],[')',')','fn'],['⌫','del','fn'],['AC','ac','fn'],
+['sin','sin(','fn'],['cos','cos(','fn'],['tan','tan(','fn'],['π','π','fn'],['e','e','fn'],
+['sin⁻¹','asin(','fn'],['cos⁻¹','acos(','fn'],['tan⁻¹','atan(','fn'],['ln','ln(','fn'],['log','log(','fn'],
+['x²','^2','fn'],['xʸ','^','fn'],['√','sqrt(','fn'],['∛','cbrt(','fn'],['n!','!','fn'],
+['7','7'],['8','8'],['9','9'],['÷','÷','op'],['1/x','1/(','fn'],
+['4','4'],['5','5'],['6','6'],['×','×','op'],['%','%','fn'],
+['1','1'],['2','2'],['3','3'],['−','−','op'],['Ans','Ans','fn'],
+['0','0'],['.','.'],['|x|','abs(','fn'],['+','+','op'],['=','eq','eq']];
+const KBAS=[
+['AC','ac','fn'],['⌫','del','fn'],['%','%','fn'],['÷','÷','op'],
+['7','7'],['8','8'],['9','9'],['×','×','op'],
+['4','4'],['5','5'],['6','6'],['−','−','op'],
+['1','1'],['2','2'],['3','3'],['+','+','op'],
+['0','0','wide'],['.','.'],['=','eq','eq']];
+const bal=s=>{let o=0;for(const c of s)o+=c=='('?1:c==')'?-1:0;return o>0?s+')'.repeat(o):s};
+const cfmt=v=>{if(!isFinite(v))throw Error('Hasil tidak terdefinisi');const s=parseFloat(v.toPrecision(12)),a=Math.abs(s);
+  if(a&&(a>=1e15||a<1e-9)){const[m,e]=s.toExponential(8).split('e');return m.replace(/\.?0+$/,'')+'×10^'+parseInt(e,10)}return String(s)};
+function spreview(){sr.className='';sr.textContent='';if(!sx.value.trim())return;
+  try{const f=cfmt(evaluate(bal(sx.value),sdeg));if(f!==sx.value.trim())sr.textContent='= '+f}catch(e){}}
+function seq(){if(!sx.value.trim())return;
+  try{const f=cfmt(evaluate(bal(sx.value),sdeg));ANS=parseFloat(f.replace('×10^','e'));$('sans').textContent='Ans = '+f;if(sx.value.trim()!==f)addH(sx.value.trim(),f);sx.value=f;sr.className='final';sr.textContent=f}
+  catch(e){sr.className='err';sr.textContent=e.message||'Ekspresi tidak valid'}}
+const sins=t=>{const a=sx.selectionStart??sx.value.length,b=sx.selectionEnd??a;sx.setRangeText(t,a,b,'end');spreview()};
+const sdel=()=>{const a=sx.selectionStart,b=sx.selectionEnd;if(a!==b)sx.setRangeText('',a,b,'end');else if(a>0)sx.setRangeText('',a-1,a,'end');spreview()};
+function renderK(){
+  kb.innerHTML='';kb.style.gridTemplateColumns='repeat('+(adv?5:4)+',1fr)';
+  for(const[l,act,c]of(adv?KADV:KBAS)){
+    const b=document.createElement('button');b.type='button';b.className='k '+(c||'');b.textContent=act=='mode'?(sdeg?'DEG':'RAD'):l;
+    b.onmousedown=e=>e.preventDefault();
+    b.onclick=()=>{
+      if(act=='eq')seq();else if(act=='ac'){sx.value='';spreview()}else if(act=='del')sdel();
+      else if(act=='mode'){sdeg=!sdeg;b.textContent=$('smode').textContent=sdeg?'DEG':'RAD';spreview()}
+      else sins(act);sx.focus()};
+    kb.appendChild(b)}
+  sadv.textContent=adv?'Mode dasar':'Mode lanjutan';sadv.setAttribute('aria-pressed',String(adv));
+  $('smode').textContent=adv?(sdeg?'DEG':'RAD'):'';
+}
+sadv.onclick=()=>{adv=!adv;renderK();sx.focus()};
+sx.oninput=spreview;
+sx.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();seq()}else if(e.key=='Escape'){sx.value='';spreview()}};
+renderK();
+
+/* ===== Riwayat ===== */
+let H=[];try{H=JSON.parse(localStorage.getItem('edan-hist')||'[]')}catch(e){}
+function drawH(){
+  const ul=$('hl');ul.innerHTML='';
+  H.forEach(x=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');
+    a.className='e';a.textContent=x.e;b.className='r';b.textContent='= '+x.r;li.append(a,b);
+    li.onclick=ev=>{if(ev.target===b)sins(x.r);else{sx.value=x.e;spreview()}sx.focus()};ul.appendChild(li)});
+  if(!H.length){const li=document.createElement('li');li.className='mute';li.style.cursor='default';li.textContent='Belum ada perhitungan.';ul.appendChild(li)}
+}
+function addH(e,r){
+  H.unshift({e,r});H=H.slice(0,50);
+  try{localStorage.setItem('edan-hist',JSON.stringify(H))}catch(x){}
+  drawH();
+}
+$('hclr').onclick=()=>{H=[];try{localStorage.removeItem('edan-hist')}catch(x){}drawH()};
+drawH();
+
+/* ===== Ganti tampilan ===== */
+function view(v){
+  document.querySelector('.app').hidden=v!='app';$('std').hidden=v!='std';
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
+  try{localStorage.setItem('edan-view',v)}catch(e){}
+  if(v=='std')sx.focus();
+}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)};
+let v0='app';try{v0=localStorage.getItem('edan-view')||'app'}catch(e){}
+view(v0=='std'?'std':'app');
+</script>
+</body>
+</html>
